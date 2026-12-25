@@ -1,0 +1,3068 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Colab Control Hub</title>
+  <meta name="description" content="Minimal mobile-first launcher, GPU gate, privacy handoff, and bootstrap cell generator for Google Colab.">
+  <meta name="theme-color" content="#f6f6f3" id="metaThemeColor">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Colab Hub">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --surface-subtle: #efefe9;
+      --surface-code: #14171c;
+      --code-ink: #e8edf2;
+      --code-muted: #98a3b3;
+      --ink: #16181d;
+      --ink-secondary: #4c535e;
+      --ink-muted: #6d7480;
+      --border: #e1e1da;
+      --border-strong: #c9c9bf;
+      --accent: #c45f00;
+      --accent-hover: #a65000;
+      --accent-soft: #fff3e4;
+      --accent-ink: #ffffff;
+      --ok: #15803d;
+      --ok-soft: #eaf8ee;
+      --ok-border: #bbf0c9;
+      --warn: #b91c1c;
+      --warn-soft: #fef1f1;
+      --warn-border: #f8c6c6;
+      --info: #374151;
+      --info-soft: #f0f1f3;
+      --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.05), 0 1px 1px rgba(22, 24, 29, 0.03);
+      --shadow-lg: 0 20px 50px rgba(22, 24, 29, 0.18), 0 4px 12px rgba(22, 24, 29, 0.08);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #101216;
+        --surface: #171a20;
+        --surface-subtle: #1f232b;
+        --surface-code: #0c0e12;
+        --code-ink: #e8edf2;
+        --code-muted: #8a94a6;
+        --ink: #f1f3f5;
+        --ink-secondary: #c0c6d0;
+        --ink-muted: #8e96a3;
+        --border: #272c35;
+        --border-strong: #39404d;
+        --accent: #f59e0b;
+        --accent-hover: #fbbf24;
+        --accent-soft: #2b2110;
+        --accent-ink: #16181d;
+        --ok: #4ade80;
+        --ok-soft: #0f2417;
+        --ok-border: #1e462d;
+        --warn: #f87171;
+        --warn-soft: #291315;
+        --warn-border: #4f2024;
+        --info: #d1d5db;
+        --info-soft: #1d2128;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #101216;
+      --surface: #171a20;
+      --surface-subtle: #1f232b;
+      --surface-code: #0c0e12;
+      --code-ink: #e8edf2;
+      --code-muted: #8a94a6;
+      --ink: #f1f3f5;
+      --ink-secondary: #c0c6d0;
+      --ink-muted: #8e96a3;
+      --border: #272c35;
+      --border-strong: #39404d;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: #2b2110;
+      --accent-ink: #16181d;
+      --ok: #4ade80;
+      --ok-soft: #0f2417;
+      --ok-border: #1e462d;
+      --warn: #f87171;
+      --warn-soft: #291315;
+      --warn-border: #4f2024;
+      --info: #d1d5db;
+      --info-soft: #1d2128;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 32px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px 6px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+    }
+
+    .conn-pill.offline {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .conn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .conn-pill.offline .conn-dot {
+      background: var(--warn);
+    }
+
+    /* Install Banner */
+    .install-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.83rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .install-bar.visible { display: flex; }
+
+    .install-bar p {
+      margin: 0;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+    }
+
+    .install-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Surface Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-title svg {
+      width: 17px;
+      height: 17px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.985); }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-primary[aria-disabled="true"] {
+      opacity: 0.62;
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--border-strong); }
+
+    .btn-danger {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .btn-danger:hover { filter: brightness(0.97); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 11px;
+      font-size: 0.81rem;
+      border-radius: var(--radius-xs);
+      gap: 5px;
+    }
+
+    .btn-sm svg { width: 14px; height: 14px; }
+
+    .btn-full { width: 100%; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row > .grow { flex: 1 1 160px; }
+
+    /* Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .tag-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+
+    .tag-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    .tag-neutral {
+      background: var(--info-soft);
+      color: var(--info);
+      border: 1px solid var(--border);
+    }
+
+    .tag-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid transparent;
+    }
+
+    /* Active Session Strip */
+    .session-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+    }
+
+    .session-panel.active { display: flex; }
+
+    .session-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .session-meta strong {
+      display: block;
+      font-size: 0.87rem;
+      color: var(--ink);
+    }
+
+    .session-meta span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-elapsed {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ok);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inputs */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 11px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.86rem;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .input.mono {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .input.invalid {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .field-msg {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      min-height: 0;
+    }
+
+    .field-msg.error { color: var(--warn); font-weight: 500; }
+    .field-msg.ok { color: var(--ok); font-weight: 500; }
+
+    /* Target Summary */
+    .target-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .target-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .target-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .target-url {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* GPU Gate */
+    .gpu-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 11px 12px;
+      min-height: 62px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .choice-tile:hover { border-color: var(--border-strong); }
+
+    .choice-tile strong {
+      font-size: 0.83rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .choice-tile span {
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .choice-tile.selected-ok {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .choice-tile.selected-ok strong { color: var(--ok); }
+
+    .choice-tile.selected-warn {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .choice-tile.selected-warn strong { color: var(--warn); }
+
+    .gate-warning {
+      display: none;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: 0.8rem;
+      line-height: 1.42;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .gate-warning.visible { display: flex; }
+
+    .gate-warning svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .gate-warning p { margin: 0; }
+    .gate-warning strong { display: block; margin-bottom: 2px; }
+
+    .cmd-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .cmd-strip code {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--ink);
+    }
+
+    /* Quick Meta Row (Privacy + Image status) */
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .summary-row-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-row-info strong {
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .summary-row-info span {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inline-thumb {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .inline-thumb.visible { display: flex; }
+
+    .inline-thumb img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+
+    .inline-thumb-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .inline-thumb-meta strong {
+      display: block;
+      font-size: 0.8rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inline-thumb-meta span {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+    }
+
+    /* Presets List */
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 10px 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .preset-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .preset-select {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      min-height: 36px;
+    }
+
+    .preset-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .preset-item.active .preset-radio {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .preset-item.active .preset-radio::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-ink);
+    }
+
+    .preset-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .preset-text strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preset-text span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    .preset-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .mini-btn:hover {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .mini-btn.danger:hover {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    .mini-btn svg { width: 15px; height: 15px; }
+
+    .empty-state {
+      padding: 18px 14px;
+      text-align: center;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+    }
+
+    /* Code Block */
+    .note-line {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+      border-radius: var(--radius-xs);
+      padding: 8px 10px;
+      line-height: 1.4;
+    }
+
+    .code-wrap {
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid #262b34;
+      background: var(--surface-code);
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 11px;
+      background: #1b1f27;
+      border-bottom: 1px solid #262b34;
+      color: var(--code-muted);
+      font-size: 0.73rem;
+      font-family: var(--mono);
+    }
+
+    .code-toggle {
+      color: #e8edf2;
+      font-size: 0.73rem;
+      font-weight: 600;
+      font-family: var(--font);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .code-toggle:hover { background: rgba(255, 255, 255, 0.08); }
+
+    pre.code-block {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      max-height: 290px;
+      color: var(--code-ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      tab-size: 4;
+    }
+
+    pre.code-block.collapsed {
+      max-height: 112px;
+      overflow: hidden;
+      mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+    }
+
+    /* Continuity */
+    .continuity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+
+    .switch[aria-checked="true"] { background: var(--ok); }
+    .switch[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.16s ease;
+    }
+
+    .switch[aria-checked="true"]::after {
+      transform: translateX(20px);
+    }
+
+    .honest-banner {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--info-soft);
+      border: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .honest-banner strong { color: var(--ink); }
+
+    .meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      padding: 4px 8px 0;
+      line-height: 1.5;
+    }
+
+    /* Modals / Bottom Sheets */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 14, 18, 0.56);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    @media (min-width: 560px) {
+      .modal-backdrop { align-items: center; }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: sheetIn 0.16s ease-out;
+    }
+
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .modal-head p {
+      margin: 3px 0 0;
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover { color: var(--ink); background: var(--surface-subtle); }
+
+    .browser-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .browser-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 10px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .browser-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .browser-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .browser-label strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .browser-label span {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    .fallback-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .fallback-note {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    /* Privacy Radio Cards */
+    .privacy-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .privacy-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .privacy-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .privacy-dot {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .privacy-card.active .privacy-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .privacy-card.active .privacy-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-ink);
+    }
+
+    .privacy-card strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    .privacy-card p {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    /* File Drop / Image Preview */
+    .upload-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg);
+    }
+
+    .upload-zone-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .upload-zone-label:hover { background: var(--surface-subtle); }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .preview-card {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 9px;
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .preview-card.visible { display: flex; }
+
+    .preview-card img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+    }
+
+    .preview-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-info div {
+      min-width: 0;
+    }
+
+    .preview-info strong {
+      display: block;
+      font-size: 0.81rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-info span {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(18px);
+      background: #16181d;
+      color: #f8f9fa;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      max-width: calc(100vw - 28px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-action {
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 2px 4px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    @media (max-width: 390px) {
+      .gpu-options,
+      .browser-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" width="34" height="34">
+        <div class="brand-text">
+          <h1>Colab Control Hub</h1>
+          <p class="brand-sub">Colab-only launcher · local state</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="conn-pill" id="connPill" aria-live="polite">
+          <span class="conn-dot"></span>
+          <span id="connLabel">Online</span>
+        </span>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- PWA Install Bar -->
+    <aside class="install-bar" id="installBar" aria-label="Install app">
+      <p id="installText">Install Colab Hub on your home screen for offline access.</p>
+      <div class="install-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="installBtn">Install</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="dismissInstallBtn" aria-label="Dismiss install hint">Hide</button>
+      </div>
+    </aside>
+
+    <!-- 1. Launch & Session Card -->
+    <section class="card" aria-labelledby="launchHeading">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="launchHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            Launch Notebook
+          </h2>
+          <p class="card-desc">Locked strictly to <code>https://colab.research.google.com</code></p>
+        </div>
+        <span class="tag tag-neutral" id="sessionTag">Fresh Session</span>
+      </div>
+
+      <!-- Active Session Banner -->
+      <div class="session-panel" id="sessionPanel" aria-live="polite">
+        <div class="session-meta">
+          <div>
+            <strong id="sessionBrowserLabel">Active in Chrome</strong>
+            <span id="sessionTimeLabel">Started —</span>
+          </div>
+          <span class="session-elapsed" id="sessionElapsed">00:00</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm grow" id="resumeSessionBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+            Resume in <span id="resumeBrowserName">Browser</span>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="endSessionBtn">End Session / Start Fresh</button>
+        </div>
+      </div>
+
+      <!-- Selected Target Preview -->
+      <div class="target-box" id="activeTargetBox">
+        <div class="target-box-top">
+          <span class="target-name" id="activeTargetName">New Blank Notebook</span>
+          <span class="tag tag-accent" id="privacyQuickTag">Drive Only</span>
+        </div>
+        <span class="target-url" id="activeTargetUrl">https://colab.research.google.com/#create=true</span>
+      </div>
+
+      <!-- GPU-Only Execution Gate -->
+      <div style="display:flex;flex-direction:column;gap:8px;" id="gpuGateSection">
+        <div class="field-label">
+          <span>GPU-Only Execution Gate (required)</span>
+          <span class="tag tag-warn" id="gpuStatusTag">Unverified</span>
+        </div>
+
+        <div class="gpu-options" role="radiogroup" aria-label="GPU verification status">
+          <button type="button" class="choice-tile" id="gpuConfirmTile" role="radio" aria-checked="false">
+            <strong>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              GPU Confirmed
+            </strong>
+            <span>I ran <code>nvidia-smi</code> and verified a GPU is active.</span>
+          </button>
+          <button type="button" class="choice-tile selected-warn" id="cpuBlockTile" role="radio" aria-checked="true">
+            <strong>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              CPU-Only / Unchecked
+            </strong>
+            <span>Blocks launch until GPU runtime is confirmed.</span>
+          </button>
+        </div>
+
+        <div class="cmd-strip">
+          <code>!nvidia-smi</code>
+          <button type="button" class="btn btn-ghost btn-sm" id="copyNvidiaBtn" style="min-height:30px;">Copy check</button>
+        </div>
+
+        <div class="gate-warning" id="gpuWarning" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <p>
+            <strong>CPU-only launch blocked</strong>
+            In Colab, select <em>Runtime → Change runtime type → GPU</em> (T4, L4, or A100), run <code>!nvidia-smi</code>, then choose <strong>GPU Confirmed</strong> above to unlock launch.
+          </p>
+        </div>
+      </div>
+
+      <!-- Primary Launch CTA -->
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary grow" id="launchBtn" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          <span id="launchBtnLabel">Launch in Browser</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="openPrivacyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          Privacy &amp; File
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Privacy & Optional Image Preview Summary -->
+    <section class="card" aria-labelledby="privacyHeading">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="privacyHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Privacy &amp; Upload Handoff
+          </h2>
+          <p class="card-desc">Choose where uploaded inputs live when Colab runs the bootstrap cell.</p>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-row-info">
+          <strong id="privacyModeSummaryTitle">My Google Drive Only</strong>
+          <span id="privacyModeSummaryDesc">Mounts Drive and saves outputs only under your output folder.</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="changePrivacyBtn">Configure</button>
+      </div>
+
+      <div class="inline-thumb" id="inlineThumb">
+        <img id="inlineThumbImg" alt="Selected image preview">
+        <div class="inline-thumb-meta">
+          <strong id="inlineThumbName">image.png</strong>
+          <span id="inlineThumbMeta">Preview in memory only · upload via files.upload()</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="inlineThumbClear">Clear</button>
+      </div>
+    </section>
+
+    <!-- 3. Saved Colab URL Presets -->
+    <section class="card" aria-labelledby="presetsHeading">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="presetsHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            Saved Colab Presets
+          </h2>
+          <p class="card-desc">Add, label, edit, delete, or switch target notebook URLs.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="addPresetBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add URL
+        </button>
+      </div>
+
+      <div class="preset-list" id="presetList"></div>
+    </section>
+
+    <!-- 4. Unified Output Path, Drive Button & Bootstrap Cell -->
+    <section class="card" aria-labelledby="outputHeading">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="outputHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+            </svg>
+            Output Path &amp; Bootstrap Cell
+          </h2>
+          <p class="card-desc">Single unified folder path synced with the generated Colab setup cell.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="outputPathInput">
+          <span>Colab Output Folder Path</span>
+          <button type="button" class="toast-action" style="color:var(--accent);font-size:0.74rem;" id="resetOutputPathBtn">Reset default</button>
+        </label>
+        <input class="input mono" id="outputPathInput" type="text" autocomplete="off" spellcheck="false" placeholder="/content/drive/MyDrive/ColabOutputs">
+        <span class="field-msg" id="outputPathMsg">Exported as <code>COLAB_OUTPUT_DIR</code> in the bootstrap cell.</span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="driveUrlInput">
+          <span>Google Drive Output Folder URL</span>
+          <span class="tag tag-neutral" id="driveUrlTag">Drive</span>
+        </label>
+        <div class="input-wrap">
+          <input class="input mono" id="driveUrlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/...">
+          <button type="button" class="btn btn-secondary btn-sm" id="copyDriveUrlBtn" style="min-height:42px;" aria-label="Copy Drive URL">Copy</button>
+        </div>
+        <span class="field-msg" id="driveUrlMsg"></span>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-full" id="openDriveBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        Open Drive Output Folder
+      </button>
+
+      <div class="note-line">
+        <strong>How to use:</strong> Paste the generated cell below at the <strong>very top of your Colab notebook</strong> and run it first.
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar">
+          <span id="codeModeLabel">bootstrap.py · drive_only</span>
+          <button type="button" class="code-toggle" id="toggleCodeBtn">Expand</button>
+        </div>
+        <pre class="code-block collapsed" id="bootstrapCode"></pre>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-full" id="copyBootstrapBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy Bootstrap Cell
+      </button>
+    </section>
+
+    <!-- 5. Background Continuity Helper -->
+    <section class="card" aria-labelledby="continuityHeading">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="continuityHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Background Continuity
+          </h2>
+          <p class="card-desc">Screen Wake Lock and automatic state saving across tab switches.</p>
+        </div>
+        <span class="tag tag-neutral" id="wakeStatusTag">Off</span>
+      </div>
+
+      <div class="continuity-row">
+        <div>
+          <strong style="font-size:0.86rem;display:block;">Keep Screen Awake</strong>
+          <span style="font-size:0.76rem;color:var(--ink-muted);" id="wakeSupportText">Uses Screen Wake Lock API while this hub stays open.</span>
+        </div>
+        <button type="button" class="switch" id="wakeSwitch" role="switch" aria-checked="false" aria-label="Keep screen awake"></button>
+      </div>
+
+      <div class="honest-banner">
+        <strong>Honest idle limit notice:</strong> Screen Wake Lock only keeps your device display awake while this page is visible. It <strong>cannot</strong> prevent Google Colab's server-side idle timeout (~90 min idle / ~12 hr max on free tier) or mobile OS background tab suspension. Save checkpoints to Drive often when running long jobs.
+      </div>
+
+      <div class="meta-line">
+        <span id="lastSavedLabel">State persisted locally</span>
+        <span id="visibilityLabel">Page visible</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Zero servers · Zero external dependencies · All settings stored locally in your browser.
+    </footer>
+  </main>
+
+  <!-- Browser Chooser Modal -->
+  <div class="modal-backdrop" id="browserModal" role="dialog" aria-modal="true" aria-labelledby="browserModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="browserModalTitle">Choose Browser for Colab</h2>
+          <p id="browserModalSub">Starts a tracked session. Future launches resume directly in this browser until you end the session.</p>
+        </div>
+        <button type="button" class="close-btn" data-close="browserModal" aria-label="Close browser chooser">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="target-box">
+        <span class="target-name" id="modalTargetName">Notebook</span>
+        <span class="target-url" id="modalTargetUrl">https://colab.research.google.com/</span>
+      </div>
+
+      <div class="browser-grid" id="browserGrid"></div>
+
+      <div class="fallback-box">
+        <p class="fallback-note" id="intentNote"></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm grow" id="shareUrlBtn">Share link</button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="copyLaunchUrlBtn">Copy Colab URL</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="copyIntentBtn">Copy Intent</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy & Optional Image Preview Modal -->
+  <div class="modal-backdrop" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="privacyModalTitle">Privacy Mode &amp; Image Preview</h2>
+          <p>Select one storage rule. Updates the generated Colab bootstrap cell immediately.</p>
+        </div>
+        <button type="button" class="close-btn" data-close="privacyModal" aria-label="Close privacy modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="privacy-options" role="radiogroup" aria-label="Privacy storage mode">
+        <button type="button" class="privacy-card" data-privacy="auto_delete" role="radio" aria-checked="false">
+          <span class="privacy-dot"></span>
+          <div>
+            <strong>Don't Store / Auto-Delete</strong>
+            <p>Skips Google Drive mount. Keeps uploads inside temporary Colab runtime storage and wipes them on exit or manual cleanup.</p>
+          </div>
+        </button>
+
+        <button type="button" class="privacy-card" data-privacy="drive_only" role="radio" aria-checked="false">
+          <span class="privacy-dot"></span>
+          <div>
+            <strong>My Google Drive Only</strong>
+            <p>Mounts your Google Drive inside Colab and directs outputs only to your configured <code>COLAB_OUTPUT_DIR</code> folder.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="upload-zone">
+        <label class="upload-zone-label" for="imageFileInput">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          Optional: Preview Image Before Handoff
+        </label>
+        <input id="imageFileInput" type="file" accept="image/*">
+        <p class="fallback-note" style="text-align:center;">Preview stays strictly in browser memory (never saved to <code>localStorage</code> or uploaded). Upload inside Colab via <code>files.upload()</code>.</p>
+
+        <div class="preview-card" id="modalPreviewCard">
+          <img id="modalPreviewImg" alt="Local image preview">
+          <div class="preview-info">
+            <div>
+              <strong id="modalPreviewName">image.png</strong>
+              <span id="modalPreviewMeta">—</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="modalPreviewClear">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-full" data-close="privacyModal">Done</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Preset Modal -->
+  <div class="modal-backdrop" id="presetModal" role="dialog" aria-modal="true" aria-labelledby="presetModalTitle">
+    <form class="modal" id="presetForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <h2 id="presetModalTitle">Add Colab Preset</h2>
+          <p>Only <code>https://colab.research.google.com</code> URLs are accepted.</p>
+        </div>
+        <button type="button" class="close-btn" data-close="presetModal" aria-label="Close preset modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="presetLabelInput">Label</label>
+        <input class="input" id="presetLabelInput" type="text" maxlength="60" placeholder="e.g. Image Upscaler Notebook" required>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="presetUrlInput">Colab Notebook URL</label>
+        <input class="input mono" id="presetUrlInput" type="url" inputmode="url" placeholder="https://colab.research.google.com/drive/..." required>
+        <span class="field-msg" id="presetUrlMsg">Must start with <code>https://colab.research.google.com</code></span>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary grow" data-close="presetModal">Cancel</button>
+        <button type="submit" class="btn btn-primary grow" id="presetSaveBtn">Save Preset</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button type="button" class="toast-action" id="toastActionBtn" hidden></button>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const ALLOWED_COLAB_HOST = "colab.research.google.com";
+      const ALLOWED_DRIVE_HOST = "drive.google.com";
+      const DEFAULT_OUTPUT_PATH = "/content/drive/MyDrive/ColabOutputs";
+      const DEFAULT_DRIVE_URL = "https://drive.google.com/drive/my-drive";
+
+      const STORAGE_KEYS = {
+        activeSession: "activeSession",
+        activeBrowser: "activeBrowser",
+        timestamp: "timestamp",
+        presets: "colabHub_presets",
+        activePresetId: "colabHub_activePresetId",
+        gpuConfirmed: "colabHub_gpuConfirmed",
+        gpuConfirmedAt: "colabHub_gpuConfirmedAt",
+        privacyMode: "colabHub_privacyMode",
+        outputPath: "colabHub_outputPath",
+        driveUrl: "colabHub_driveUrl",
+        wakePref: "colabHub_wakeLockPref",
+        theme: "colabHub_theme",
+        lastSaved: "colabHub_lastSaved",
+        installDismissed: "colabHub_installDismissed"
+      };
+
+      const BROWSERS = [
+        { id: "chrome", name: "Chrome", short: "Ch", pkg: "com.android.chrome" },
+        { id: "brave", name: "Brave", short: "Br", pkg: "com.brave.browser" },
+        { id: "firefox", name: "Firefox", short: "Fx", pkg: "org.mozilla.firefox" },
+        { id: "edge", name: "Edge", short: "Ed", pkg: "com.microsoft.emmx" },
+        { id: "samsung", name: "Samsung Internet", short: "SI", pkg: "com.sec.android.app.sbrowser" },
+        { id: "default", name: "System Default", short: "↗", pkg: null }
+      ];
+
+      const DEFAULT_PRESETS = [
+        {
+          id: "preset-new",
+          label: "New Blank Notebook",
+          url: "https://colab.research.google.com/#create=true"
+        },
+        {
+          id: "preset-home",
+          label: "Colab Home / Recents",
+          url: "https://colab.research.google.com/"
+        }
+      ];
+
+      const isAndroid = /android/i.test(navigator.userAgent || "");
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || "") ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+
+      // In-memory state
+      let state = {
+        activeSession: false,
+        activeBrowser: null,
+        timestamp: null,
+        presets: [],
+        activePresetId: null,
+        gpuConfirmed: false,
+        gpuConfirmedAt: null,
+        privacyMode: "drive_only",
+        outputPath: DEFAULT_OUTPUT_PATH,
+        driveUrl: DEFAULT_DRIVE_URL,
+        wakePref: false,
+        theme: "auto",
+        lastSaved: null
+      };
+
+      let editingPresetId = null;
+      let deletedPresetBackup = null;
+      let codeExpanded = false;
+      let wakeLockSentinel = null;
+      let deferredInstallPrompt = null;
+      let previewObjectUrl = null;
+      let toastTimer = null;
+      let elapsedTimer = null;
+      let lastSelectedBrowserId = "chrome";
+
+      // DOM helpers
+      const $ = (id) => document.getElementById(id);
+
+      // Safe localStorage wrapper
+      function lsGet(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function lsSet(key, val) {
+        try {
+          localStorage.setItem(key, val);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function lsRemove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+      }
+
+      // Strict Colab URL validation
+      function validateColabUrl(raw) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) {
+          return { valid: false, error: "Enter a Colab notebook URL." };
+        }
+        let parsed;
+        try {
+          parsed = new URL(trimmed);
+        } catch {
+          return { valid: false, error: "Invalid URL format. Include https://colab.research.google.com/..." };
+        }
+        if (parsed.protocol !== "https:") {
+          return { valid: false, error: "Only HTTPS URLs are allowed." };
+        }
+        if (parsed.hostname.toLowerCase() !== ALLOWED_COLAB_HOST) {
+          return {
+            valid: false,
+            error: `Blocked: host must be exactly ${ALLOWED_COLAB_HOST} (got ${parsed.hostname || "unknown"}).`
+          };
+        }
+        if (parsed.username || parsed.password) {
+          return { valid: false, error: "URLs containing credentials are not allowed." };
+        }
+        if (parsed.port) {
+          return { valid: false, error: "Custom ports are not allowed for Colab URLs." };
+        }
+        return { valid: true, normalized: parsed.toString() };
+      }
+
+      function validateDriveUrl(raw) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) {
+          return { valid: false, error: "Enter a Google Drive folder URL." };
+        }
+        let parsed;
+        try {
+          parsed = new URL(trimmed);
+        } catch {
+          return { valid: false, error: "Enter a valid https://drive.google.com/... URL." };
+        }
+        if (parsed.protocol !== "https:") {
+          return { valid: false, error: "Drive link must use https://." };
+        }
+        const host = parsed.hostname.toLowerCase();
+        if (host !== ALLOWED_DRIVE_HOST && !host.endsWith("." + ALLOWED_DRIVE_HOST)) {
+          return { valid: false, error: "Drive link must point to drive.google.com." };
+        }
+        if (parsed.username || parsed.password) {
+          return { valid: false, error: "URLs containing credentials are not allowed." };
+        }
+        return { valid: true, normalized: parsed.toString() };
+      }
+
+      function normalizeOutputPath(raw) {
+        const cleaned = String(raw || "").trim().replace(/[\r\n\0]/g, "");
+        if (!cleaned) return { valid: false, path: DEFAULT_OUTPUT_PATH, error: "Path cannot be empty." };
+        if (!cleaned.startsWith("/")) {
+          return { valid: false, path: cleaned, error: "Path must be absolute (start with /)." };
+        }
+        const noTrailing = cleaned.length > 1 ? cleaned.replace(/\/+$/, "") : cleaned;
+        return { valid: true, path: noTrailing };
+      }
+
+      function buildAndroidIntentUrl(colabUrl, pkg) {
+        const check = validateColabUrl(colabUrl);
+        if (!check.valid) return null;
+        const parsed = new URL(check.normalized);
+        if (!pkg) return check.normalized;
+        // Android Intent.parseUri splits on the first '#'; keep any fragment in fallback URL only.
+        const pathPart = parsed.host + parsed.pathname + parsed.search;
+        const fallback = encodeURIComponent(check.normalized);
+        return `intent://${pathPart}#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${fallback};end`;
+      }
+
+      function getBrowserById(id) {
+        return BROWSERS.find((b) => b.id === id) || BROWSERS[BROWSERS.length - 1];
+      }
+
+      function getActivePreset() {
+        if (!state.presets.length) return null;
+        return state.presets.find((p) => p.id === state.activePresetId) || state.presets[0];
+      }
+
+      function pyString(str) {
+        return '"' + String(str)
+          .replace(/\\/g, "\\\\")
+          .replace(/"/g, '\\"')
+          .replace(/\r/g, "\\r")
+          .replace(/\n/g, "\\n")
+          .replace(/\t/g, "\\t") + '"';
+      }
+
+      function generateBootstrapCell() {
+        const pathCheck = normalizeOutputPath(state.outputPath);
+        const configuredPath = pathCheck.valid ? pathCheck.path : DEFAULT_OUTPUT_PATH;
+        const driveCheck = validateDriveUrl(state.driveUrl);
+        const driveUrlLine = driveCheck.valid ? driveCheck.normalized : DEFAULT_DRIVE_URL;
+        const isDriveMode = state.privacyMode === "drive_only";
+
+        const lines = [
+          "# @title Colab Control Hub — Bootstrap Cell (Run First)",
+          "# Generated locally · Mode: " + (isDriveMode ? "My Google Drive Only" : "Don't Store / Auto-Delete"),
+          "import os",
+          "import subprocess"
+        ];
+        if (!isDriveMode) {
+          lines.push("import atexit", "import shutil", "import tempfile");
+        }
+        lines.push(
+          "",
+          "# 1) Strict GPU-Only Gate via nvidia-smi",
+          "try:",
+          '    _gpu_info = subprocess.run(',
+          '        ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],',
+          "        capture_output=True,",
+          "        text=True,",
+          "        check=True,",
+          "    ).stdout.strip()",
+          '    if not _gpu_info:',
+          '        raise RuntimeError("nvidia-smi returned no GPU devices.")',
+          '    print(f"[OK] GPU verified: {_gpu_info}")',
+          "except (FileNotFoundError, subprocess.CalledProcessError, RuntimeError) as _err:",
+          '    raise RuntimeError(',
+          '        "GPU-ONLY GATE BLOCKED: No active GPU detected. "',
+          '        "Go to Runtime -> Change runtime type -> Hardware accelerator -> GPU, then re-run."',
+          "    ) from _err",
+          ""
+        );
+
+        if (isDriveMode) {
+          lines.push(
+            "# 2) Privacy Mode: My Google Drive Only",
+            "from google.colab import drive, files",
+            "",
+            'drive.mount("/content/drive", force_remount=False)',
+            `OUTPUT_DIR = ${pyString(configuredPath)}`,
+            "os.makedirs(OUTPUT_DIR, exist_ok=True)",
+            'os.environ["COLAB_OUTPUT_DIR"] = OUTPUT_DIR',
+            `os.environ["COLAB_PRIVACY_MODE"] = "drive_only"`,
+            `os.environ["COLAB_DRIVE_FOLDER_URL"] = ${pyString(driveUrlLine)}`,
+            'print(f"[OK] Drive mounted. COLAB_OUTPUT_DIR = {os.environ[\'COLAB_OUTPUT_DIR\']}")',
+            "",
+            "# 3) Native Colab File Upload -> staged into output/inputs",
+            'UPLOAD_DIR = os.path.join(OUTPUT_DIR, "_inputs")',
+            "os.makedirs(UPLOAD_DIR, exist_ok=True)",
+            'print("Select file(s) to upload directly into your Colab session:")',
+            "_uploaded = files.upload()",
+            "UPLOADED_PATHS = []",
+            "for _name, _data in _uploaded.items():",
+            "    _safe_name = os.path.basename(_name)",
+            "    _dest = os.path.join(UPLOAD_DIR, _safe_name)",
+            '    with open(_dest, "wb") as _f:',
+            "        _f.write(_data)",
+            "    UPLOADED_PATHS.append(_dest)",
+            '    print(f"[UPLOADED] {_dest}")',
+            "",
+            'print(f"[READY] {len(UPLOADED_PATHS)} file(s). Save outputs to os.environ[\'COLAB_OUTPUT_DIR\'].")'
+          );
+        } else {
+          lines.push(
+            "# 2) Privacy Mode: Don't Store / Auto-Delete (Drive NOT mounted)",
+            "from google.colab import files",
+            "",
+            "_temp_root = tempfile.mkdtemp(prefix=\"colab_ephemeral_\")",
+            "OUTPUT_DIR = os.path.join(_temp_root, \"outputs\")",
+            "UPLOAD_DIR = os.path.join(_temp_root, \"inputs\")",
+            "os.makedirs(OUTPUT_DIR, exist_ok=True)",
+            "os.makedirs(UPLOAD_DIR, exist_ok=True)",
+            'os.environ["COLAB_OUTPUT_DIR"] = OUTPUT_DIR',
+            `os.environ["COLAB_CONFIGURED_DRIVE_DIR"] = ${pyString(configuredPath)}`,
+            'os.environ["COLAB_PRIVACY_MODE"] = "auto_delete"',
+            "",
+            "def cleanup_temp_files():",
+            '    if os.path.exists(_temp_root):',
+            "        shutil.rmtree(_temp_root, ignore_errors=True)",
+            '        print(f"[CLEANUP] Deleted temporary files in {_temp_root}")',
+            "",
+            "atexit.register(cleanup_temp_files)",
+            'print(f"[OK] Ephemeral mode active (no Drive mount). COLAB_OUTPUT_DIR = {os.environ[\'COLAB_OUTPUT_DIR\']}")',
+            "",
+            "# 3) Native Colab File Upload -> ephemeral storage (wiped on exit or cleanup_temp_files())",
+            'print("Select file(s) for temporary session-only upload:")',
+            "_uploaded = files.upload()",
+            "UPLOADED_PATHS = []",
+            "for _name, _data in _uploaded.items():",
+            "    _safe_name = os.path.basename(_name)",
+            "    _dest = os.path.join(UPLOAD_DIR, _safe_name)",
+            '    with open(_dest, "wb") as _f:',
+            "        _f.write(_data)",
+            "    # Remove copy left in /content by files.upload() if present",
+            "    _colab_cwd_copy = os.path.join(os.getcwd(), _safe_name)",
+            '    if os.path.isfile(_colab_cwd_copy) and os.path.abspath(_colab_cwd_copy) != os.path.abspath(_dest):',
+            "        os.remove(_colab_cwd_copy)",
+            "    UPLOADED_PATHS.append(_dest)",
+            '    print(f"[TEMP UPLOADED] {_dest}")',
+            "",
+            'print("[READY] Auto-delete registered. Call cleanup_temp_files() anytime to wipe immediately.")'
+          );
+        }
+
+        return lines.join("\n");
+      }
+
+      // Load & Persist
+      function loadState() {
+        state.activeSession = lsGet(STORAGE_KEYS.activeSession) === "true";
+        state.activeBrowser = lsGet(STORAGE_KEYS.activeBrowser, null);
+        const ts = Number(lsGet(STORAGE_KEYS.timestamp, ""));
+        state.timestamp = Number.isFinite(ts) && ts > 0 ? ts : null;
+
+        if (!state.activeSession || !state.activeBrowser || !state.timestamp) {
+          state.activeSession = false;
+          state.activeBrowser = null;
+          state.timestamp = null;
+        } else {
+          lastSelectedBrowserId = state.activeBrowser;
+        }
+
+        const rawPresets = lsGet(STORAGE_KEYS.presets, null);
+        if (rawPresets === null) {
+          state.presets = DEFAULT_PRESETS.slice();
+          lsSet(STORAGE_KEYS.presets, JSON.stringify(state.presets));
+        } else {
+          try {
+            const parsed = JSON.parse(rawPresets);
+            state.presets = Array.isArray(parsed)
+              ? parsed.filter((p) => p && typeof p.id === "string" && typeof p.label === "string" && validateColabUrl(p.url).valid)
+              : [];
+          } catch {
+            state.presets = [];
+          }
+        }
+
+        const savedActiveId = lsGet(STORAGE_KEYS.activePresetId, null);
+        if (savedActiveId && state.presets.some((p) => p.id === savedActiveId)) {
+          state.activePresetId = savedActiveId;
+        } else {
+          state.activePresetId = state.presets[0] ? state.presets[0].id : null;
+        }
+
+        state.gpuConfirmed = lsGet(STORAGE_KEYS.gpuConfirmed) === "true";
+        const gpuTs = Number(lsGet(STORAGE_KEYS.gpuConfirmedAt, ""));
+        state.gpuConfirmedAt = Number.isFinite(gpuTs) && gpuTs > 0 ? gpuTs : null;
+
+        const savedPrivacy = lsGet(STORAGE_KEYS.privacyMode, "drive_only");
+        state.privacyMode = savedPrivacy === "auto_delete" ? "auto_delete" : "drive_only";
+
+        state.outputPath = lsGet(STORAGE_KEYS.outputPath, DEFAULT_OUTPUT_PATH);
+        state.driveUrl = lsGet(STORAGE_KEYS.driveUrl, DEFAULT_DRIVE_URL);
+        state.wakePref = lsGet(STORAGE_KEYS.wakePref) === "true";
+        state.theme = lsGet(STORAGE_KEYS.theme, "auto");
+        const lastSavedTs = Number(lsGet(STORAGE_KEYS.lastSaved, ""));
+        state.lastSaved = Number.isFinite(lastSavedTs) && lastSavedTs > 0 ? lastSavedTs : null;
+      }
+
+      function persistState(reason = "") {
+        const now = Date.now();
+        lsSet(STORAGE_KEYS.activeSession, state.activeSession ? "true" : "false");
+        if (state.activeSession && state.activeBrowser && state.timestamp) {
+          lsSet(STORAGE_KEYS.activeBrowser, state.activeBrowser);
+          lsSet(STORAGE_KEYS.timestamp, String(state.timestamp));
+        } else {
+          lsRemove(STORAGE_KEYS.activeBrowser);
+          lsRemove(STORAGE_KEYS.timestamp);
+        }
+        lsSet(STORAGE_KEYS.presets, JSON.stringify(state.presets));
+        if (state.activePresetId) {
+          lsSet(STORAGE_KEYS.activePresetId, state.activePresetId);
+        } else {
+          lsRemove(STORAGE_KEYS.activePresetId);
+        }
+        lsSet(STORAGE_KEYS.gpuConfirmed, state.gpuConfirmed ? "true" : "false");
+        if (state.gpuConfirmedAt) {
+          lsSet(STORAGE_KEYS.gpuConfirmedAt, String(state.gpuConfirmedAt));
+        } else {
+          lsRemove(STORAGE_KEYS.gpuConfirmedAt);
+        }
+        lsSet(STORAGE_KEYS.privacyMode, state.privacyMode);
+        lsSet(STORAGE_KEYS.outputPath, state.outputPath);
+        lsSet(STORAGE_KEYS.driveUrl, state.driveUrl);
+        lsSet(STORAGE_KEYS.wakePref, state.wakePref ? "true" : "false");
+        lsSet(STORAGE_KEYS.theme, state.theme);
+        lsSet(STORAGE_KEYS.lastSaved, String(now));
+        state.lastSaved = now;
+
+        const label = $("lastSavedLabel");
+        if (label) {
+          const timeStr = new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          label.textContent = reason ? `Saved (${reason}) · ${timeStr}` : `Saved locally · ${timeStr}`;
+        }
+      }
+
+      // Clipboard helper with fallback
+      async function copyText(text, successMsg) {
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch {
+            copied = false;
+          }
+        }
+        if (!copied) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          ta.style.pointerEvents = "none";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            copied = document.execCommand("copy");
+          } catch {
+            copied = false;
+          }
+          document.body.removeChild(ta);
+        }
+        showToast(copied ? successMsg : "Could not copy automatically — select text manually.");
+        return copied;
+      }
+
+      function showToast(message, actionLabel = null, onAction = null) {
+        const toast = $("toast");
+        const msgEl = $("toastMsg");
+        const actBtn = $("toastActionBtn");
+        msgEl.textContent = message;
+        if (actionLabel && typeof onAction === "function") {
+          actBtn.hidden = false;
+          actBtn.textContent = actionLabel;
+          actBtn.onclick = () => {
+            onAction();
+            toast.classList.remove("visible");
+          };
+        } else {
+          actBtn.hidden = true;
+          actBtn.onclick = null;
+        }
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("visible");
+        }, actionLabel ? 5000 : 2800);
+      }
+
+      // Theme
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === "dark" || state.theme === "light") {
+          root.setAttribute("data-theme", state.theme);
+        } else {
+          root.removeAttribute("data-theme");
+        }
+        const effectiveDark = state.theme === "dark" ||
+          (state.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        $("metaThemeColor").setAttribute("content", effectiveDark ? "#101216" : "#f6f6f3");
+        $("themeIcon").innerHTML = effectiveDark
+          ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+
+      // Renderers
+      function formatElapsed(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        const pad = (n) => String(n).padStart(2, "0");
+        return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+      }
+
+      function updateSessionTimer() {
+        if (!state.activeSession || !state.timestamp) return;
+        $("sessionElapsed").textContent = formatElapsed(Date.now() - state.timestamp);
+      }
+
+      function renderSession() {
+        const panel = $("sessionPanel");
+        const tag = $("sessionTag");
+        const launchBtnLabel = $("launchBtnLabel");
+
+        if (state.activeSession && state.activeBrowser && state.timestamp) {
+          const browser = getBrowserById(state.activeBrowser);
+          panel.classList.add("active");
+          tag.className = "tag tag-ok";
+          tag.textContent = "Session Active";
+          $("sessionBrowserLabel").textContent = `Active in ${browser.name}`;
+          $("resumeBrowserName").textContent = browser.name;
+          $("sessionTimeLabel").textContent = "Started " + new Date(state.timestamp).toLocaleString([], {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+          launchBtnLabel.textContent = `Resume in ${browser.name}`;
+          updateSessionTimer();
+          clearInterval(elapsedTimer);
+          elapsedTimer = setInterval(updateSessionTimer, 1000);
+        } else {
+          panel.classList.remove("active");
+          tag.className = "tag tag-neutral";
+          tag.textContent = "Fresh Session";
+          launchBtnLabel.textContent = "Choose Browser & Launch";
+          clearInterval(elapsedTimer);
+        }
+      }
+
+      function renderActiveTarget() {
+        const preset = getActivePreset();
+        if (preset) {
+          $("activeTargetName").textContent = preset.label;
+          $("activeTargetUrl").textContent = preset.url;
+        } else {
+          $("activeTargetName").textContent = "No preset selected";
+          $("activeTargetUrl").textContent = "Add a Colab URL below to launch.";
+        }
+      }
+
+      function renderGpuGate(showWarningIfBlocked = false) {
+        const confirmed = state.gpuConfirmed;
+        const confirmTile = $("gpuConfirmTile");
+        const cpuTile = $("cpuBlockTile");
+        const statusTag = $("gpuStatusTag");
+        const warning = $("gpuWarning");
+        const launchBtn = $("launchBtn");
+
+        confirmTile.setAttribute("aria-checked", confirmed ? "true" : "false");
+        confirmTile.classList.toggle("selected-ok", confirmed);
+
+        cpuTile.setAttribute("aria-checked", confirmed ? "false" : "true");
+        cpuTile.classList.toggle("selected-warn", !confirmed);
+
+        if (confirmed) {
+          statusTag.className = "tag tag-ok";
+          statusTag.textContent = "GPU Confirmed";
+          warning.classList.remove("visible");
+          launchBtn.setAttribute("aria-disabled", "false");
+        } else {
+          statusTag.className = "tag tag-warn";
+          statusTag.textContent = "Unverified";
+          launchBtn.setAttribute("aria-disabled", "true");
+          if (showWarningIfBlocked) {
+            warning.classList.add("visible");
+          }
+        }
+      }
+
+      function renderPrivacy() {
+        const isDrive = state.privacyMode === "drive_only";
+        $("privacyQuickTag").textContent = isDrive ? "Drive Only" : "Auto-Delete";
+        $("privacyQuickTag").className = isDrive ? "tag tag-accent" : "tag tag-ok";
+        $("privacyModeSummaryTitle").textContent = isDrive ? "My Google Drive Only" : "Don't Store / Auto-Delete";
+        $("privacyModeSummaryDesc").textContent = isDrive
+          ? "Mounts Drive and saves outputs only under your output folder."
+          : "No Drive mount. Temporary uploads wiped on exit or cleanup.";
+
+        document.querySelectorAll(".privacy-card").forEach((card) => {
+          const active = card.dataset.privacy === state.privacyMode;
+          card.classList.toggle("active", active);
+          card.setAttribute("aria-checked", active ? "true" : "false");
+        });
+      }
+
+      function renderPresets() {
+        const list = $("presetList");
+        list.innerHTML = "";
+
+        if (!state.presets.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No saved Colab URLs yet. Tap “Add URL” to save a notebook preset.";
+          list.appendChild(empty);
+          renderActiveTarget();
+          return;
+        }
+
+        state.presets.forEach((preset) => {
+          const row = document.createElement("div");
+          row.className = "preset-item" + (preset.id === state.activePresetId ? " active" : "");
+
+          const selectBtn = document.createElement("button");
+          selectBtn.type = "button";
+          selectBtn.className = "preset-select";
+          selectBtn.setAttribute("aria-pressed", preset.id === state.activePresetId ? "true" : "false");
+          selectBtn.innerHTML = '<span class="preset-radio"></span>';
+          const textWrap = document.createElement("span");
+          textWrap.className = "preset-text";
+          const title = document.createElement("strong");
+          title.textContent = preset.label;
+          const url = document.createElement("span");
+          url.textContent = preset.url;
+          textWrap.appendChild(title);
+          textWrap.appendChild(url);
+          selectBtn.appendChild(textWrap);
+          selectBtn.addEventListener("click", () => {
+            state.activePresetId = preset.id;
+            persistState("preset");
+            renderPresets();
+            renderActiveTarget();
+            showToast(`Selected "${preset.label}"`);
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "preset-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "mini-btn";
+          editBtn.setAttribute("aria-label", `Edit ${preset.label}`);
+          editBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+          editBtn.addEventListener("click", () => openPresetModal(preset));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn danger";
+          delBtn.setAttribute("aria-label", `Delete ${preset.label}`);
+          delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+          delBtn.addEventListener("click", () => deletePreset(preset.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(selectBtn);
+          row.appendChild(actions);
+          list.appendChild(row);
+        });
+
+        renderActiveTarget();
+      }
+
+      function renderOutputAndBootstrap() {
+        const pathInput = $("outputPathInput");
+        if (document.activeElement !== pathInput) {
+          pathInput.value = state.outputPath;
+        }
+        const pathCheck = normalizeOutputPath(state.outputPath);
+        pathInput.classList.toggle("invalid", !pathCheck.valid);
+        $("outputPathMsg").className = "field-msg" + (pathCheck.valid ? "" : " error");
+        $("outputPathMsg").textContent = pathCheck.valid
+          ? "Exported as COLAB_OUTPUT_DIR in the bootstrap cell."
+          : pathCheck.error;
+
+        const driveInput = $("driveUrlInput");
+        if (document.activeElement !== driveInput) {
+          driveInput.value = state.driveUrl;
+        }
+        const driveCheck = validateDriveUrl(state.driveUrl);
+        driveInput.classList.toggle("invalid", !driveCheck.valid);
+        $("driveUrlMsg").className = "field-msg" + (driveCheck.valid ? "" : " error");
+        $("driveUrlMsg").textContent = driveCheck.valid ? "" : driveCheck.error;
+        $("driveUrlTag").className = "tag " + (driveCheck.valid ? "tag-ok" : "tag-warn");
+        $("driveUrlTag").textContent = driveCheck.valid ? "Valid" : "Check URL";
+
+        $("codeModeLabel").textContent = `bootstrap.py · ${state.privacyMode}`;
+        $("bootstrapCode").textContent = generateBootstrapCell();
+        $("bootstrapCode").classList.toggle("collapsed", !codeExpanded);
+        $("toggleCodeBtn").textContent = codeExpanded ? "Collapse" : "Expand";
+      }
+
+      function renderBrowserGrid() {
+        const grid = $("browserGrid");
+        grid.innerHTML = "";
+        BROWSERS.forEach((browser) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "browser-btn";
+          const hint = browser.pkg
+            ? (isAndroid ? "Android intent://" : "Direct HTTPS fallback")
+            : "Standard browser";
+          btn.innerHTML = `<span class="browser-badge">${browser.short}</span><span class="browser-label"><strong>${browser.name}</strong><span>${hint}</span></span>`;
+          btn.addEventListener("click", () => launchWithBrowser(browser.id));
+          grid.appendChild(btn);
+        });
+
+        $("intentNote").textContent = isAndroid
+          ? "Android detected: named browsers use intent:// targeting that app with an automatic HTTPS fallback URL."
+          : "Android intent:// URIs are supported on Android devices. On iOS/desktop, picking a browser opens the validated Colab HTTPS URL directly, or use Share / Copy below.";
+      }
+
+      function renderConnectivity() {
+        const online = navigator.onLine;
+        const pill = $("connPill");
+        pill.classList.toggle("offline", !online);
+        $("connLabel").textContent = online ? "Online" : "Offline";
+      }
+
+      function renderWakeStatus(stateLabel, tagClass) {
+        const tag = $("wakeStatusTag");
+        tag.textContent = stateLabel;
+        tag.className = "tag " + tagClass;
+        $("wakeSwitch").setAttribute("aria-checked", state.wakePref ? "true" : "false");
+      }
+
+      // Modals
+      function openModal(id) {
+        $(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        $(id).classList.remove("open");
+      }
+
+      // Launch flow (Strictly enforces GPU Gate + Colab-only URL + Session awareness)
+      function initiateLaunch() {
+        if (!state.gpuConfirmed) {
+          renderGpuGate(true);
+          $("gpuGateSection").scrollIntoView({ behavior: "smooth", block: "center" });
+          showToast("Launch blocked: confirm GPU via nvidia-smi first.");
+          return;
+        }
+        const preset = getActivePreset();
+        if (!preset) {
+          showToast("Add and select a Colab notebook preset first.");
+          openPresetModal(null);
+          return;
+        }
+        const check = validateColabUrl(preset.url);
+        if (!check.valid) {
+          showToast(check.error);
+          return;
+        }
+
+        if (state.activeSession && state.activeBrowser) {
+          launchWithBrowser(state.activeBrowser, true);
+          return;
+        }
+
+        $("modalTargetName").textContent = preset.label;
+        $("modalTargetUrl").textContent = check.normalized;
+        renderBrowserGrid();
+        openModal("browserModal");
+      }
+
+      function launchWithBrowser(browserId, isResume = false) {
+        if (!state.gpuConfirmed) {
+          closeModal("browserModal");
+          renderGpuGate(true);
+          showToast("Launch blocked: confirm GPU via nvidia-smi first.");
+          return;
+        }
+
+        const preset = getActivePreset();
+        if (!preset) {
+          showToast("No valid Colab preset selected.");
+          return;
+        }
+        const check = validateColabUrl(preset.url);
+        if (!check.valid) {
+          showToast(check.error);
+          return;
+        }
+
+        const browser = getBrowserById(browserId);
+        lastSelectedBrowserId = browser.id;
+
+        if (!state.activeSession || !state.timestamp) {
+          state.activeSession = true;
+          state.timestamp = Date.now();
+        }
+        state.activeBrowser = browser.id;
+        persistState(isResume ? "resumed" : "session start");
+        renderSession();
+        closeModal("browserModal");
+
+        const targetUrl = (isAndroid && browser.pkg)
+          ? buildAndroidIntentUrl(check.normalized, browser.pkg)
+          : check.normalized;
+
+        if (isAndroid && browser.pkg) {
+          const anchor = document.createElement("a");
+          anchor.href = targetUrl;
+          anchor.rel = "noopener noreferrer";
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          showToast(isResume ? `Resuming in ${browser.name}…` : `Opening in ${browser.name}…`);
+        } else {
+          const win = window.open(check.normalized, "_blank", "noopener,noreferrer");
+          if (!win) {
+            showToast(
+              `Popup blocked for ${browser.name}.`,
+              "Copy URL",
+              () => copyText(check.normalized, "Colab URL copied.")
+            );
+          } else {
+            showToast(
+              isResume
+                ? `Resumed session in ${browser.name}.`
+                : `Session started (${browser.name}). Future launches resume directly.`
+            );
+          }
+        }
+      }
+
+      function endSession() {
+        state.activeSession = false;
+        state.activeBrowser = null;
+        state.timestamp = null;
+        state.gpuConfirmed = false;
+        state.gpuConfirmedAt = null;
+        persistState("session ended");
+        renderSession();
+        renderGpuGate(false);
+        showToast("Session ended. Next launch will ask for GPU check & browser.");
+      }
+
+      // Preset CRUD
+      function openPresetModal(preset) {
+        editingPresetId = preset ? preset.id : null;
+        $("presetModalTitle").textContent = preset ? "Edit Colab Preset" : "Add Colab Preset";
+        $("presetSaveBtn").textContent = preset ? "Update Preset" : "Save Preset";
+        $("presetLabelInput").value = preset ? preset.label : "";
+        $("presetUrlInput").value = preset ? preset.url : "https://colab.research.google.com/";
+        $("presetUrlInput").classList.remove("invalid");
+        $("presetUrlMsg").className = "field-msg";
+        $("presetUrlMsg").textContent = `Must start with https://${ALLOWED_COLAB_HOST}`;
+        openModal("presetModal");
+        setTimeout(() => $("presetLabelInput").focus(), 60);
+      }
+
+      function deletePreset(id) {
+        const idx = state.presets.findIndex((p) => p.id === id);
+        if (idx === -1) return;
+        const removed = state.presets[idx];
+        deletedPresetBackup = { preset: removed, index: idx };
+        state.presets.splice(idx, 1);
+        if (state.activePresetId === id) {
+          state.activePresetId = state.presets[0] ? state.presets[0].id : null;
+        }
+        persistState("preset deleted");
+        renderPresets();
+        showToast(`Deleted "${removed.label}"`, "Undo", () => {
+          if (!deletedPresetBackup) return;
+          const insertAt = Math.min(deletedPresetBackup.index, state.presets.length);
+          state.presets.splice(insertAt, 0, deletedPresetBackup.preset);
+          state.activePresetId = deletedPresetBackup.preset.id;
+          deletedPresetBackup = null;
+          persistState("undo delete");
+          renderPresets();
+        });
+      }
+
+      // Image Preview (ephemeral in browser memory only)
+      function clearImagePreview() {
+        if (previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
+        $("imageFileInput").value = "";
+        $("modalPreviewCard").classList.remove("visible");
+        $("inlineThumb").classList.remove("visible");
+        $("modalPreviewImg").removeAttribute("src");
+        $("inlineThumbImg").removeAttribute("src");
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      // Screen Wake Lock
+      const wakeSupported = "wakeLock" in navigator && typeof navigator.wakeLock.request === "function";
+
+      async function requestWakeLock() {
+        if (!wakeSupported) {
+          renderWakeStatus("Unsupported", "tag-neutral");
+          $("wakeSupportText").textContent = "Screen Wake Lock API is not available in this browser.";
+          $("wakeSwitch").disabled = true;
+          return;
+        }
+        if (document.visibilityState !== "visible") return;
+        try {
+          if (wakeLockSentinel) {
+            try { await wakeLockSentinel.release(); } catch {}
+          }
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+          renderWakeStatus("Active", "tag-ok");
+          wakeLockSentinel.addEventListener("release", () => {
+            if (state.wakePref && document.visibilityState !== "visible") {
+              renderWakeStatus("Paused", "tag-accent");
+            } else if (!state.wakePref) {
+              renderWakeStatus("Off", "tag-neutral");
+            }
+          });
+        } catch {
+          renderWakeStatus("Blocked", "tag-warn");
+          showToast("Wake lock was declined by the OS/browser (e.g., low battery).");
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch {}
+          wakeLockSentinel = null;
+        }
+        renderWakeStatus(wakeSupported ? "Off" : "Unsupported", "tag-neutral");
+      }
+
+      // Install Prompt
+      function setupInstallUi() {
+        const dismissed = lsGet(STORAGE_KEYS.installDismissed) === "true";
+        if (isStandalone || dismissed) return;
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          $("installText").textContent = "Install Colab Hub on your home screen for offline use.";
+          $("installBtn").hidden = false;
+          $("installBar").classList.add("visible");
+        });
+
+        if (isIOS && !isStandalone) {
+          $("installText").textContent = "iOS: tap Share → Add to Home Screen to install Colab Hub.";
+          $("installBtn").hidden = true;
+          $("installBar").classList.add("visible");
+        }
+
+        $("installBtn").addEventListener("click", async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              $("installBar").classList.remove("visible");
+            }
+          } catch {}
+          deferredInstallPrompt = null;
+        });
+
+        $("dismissInstallBtn").addEventListener("click", () => {
+          lsSet(STORAGE_KEYS.installDismissed, "true");
+          $("installBar").classList.remove("visible");
+        });
+      }
+
+      // Service Worker Registration
+      function registerServiceWorker() {
+        if (!("serviceWorker" in navigator)) return;
+        if (location.protocol !== "https:" && location.protocol !== "http:") return;
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      // Wire events
+      function bindEvents() {
+        $("themeToggle").addEventListener("click", () => {
+          const currentlyDark = state.theme === "dark" ||
+            (state.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          state.theme = currentlyDark ? "light" : "dark";
+          applyTheme();
+          persistState("theme");
+        });
+
+        // GPU Gate
+        $("gpuConfirmTile").addEventListener("click", () => {
+          state.gpuConfirmed = true;
+          state.gpuConfirmedAt = Date.now();
+          persistState("gpu check");
+          renderGpuGate(false);
+          showToast("GPU confirmed. Launch unlocked.");
+        });
+
+        $("cpuBlockTile").addEventListener("click", () => {
+          state.gpuConfirmed = false;
+          state.gpuConfirmedAt = null;
+          persistState("gpu gate");
+          renderGpuGate(true);
+        });
+
+        $("copyNvidiaBtn").addEventListener("click", () => copyText("!nvidia-smi", "Copied !nvidia-smi"));
+
+        // Launch & Session
+        $("launchBtn").addEventListener("click", initiateLaunch);
+        $("resumeSessionBtn").addEventListener("click", () => {
+          if (!state.gpuConfirmed) {
+            renderGpuGate(true);
+            $("gpuGateSection").scrollIntoView({ behavior: "smooth", block: "center" });
+            showToast("Confirm GPU via nvidia-smi before resuming.");
+            return;
+          }
+          launchWithBrowser(state.activeBrowser || "default", true);
+        });
+        $("endSessionBtn").addEventListener("click", endSession);
+
+        // Modal close handlers
+        document.querySelectorAll("[data-close]").forEach((btn) => {
+          btn.addEventListener("click", () => closeModal(btn.dataset.close));
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+          }
+        });
+
+        // Browser Modal fallback buttons
+        $("shareUrlBtn").addEventListener("click", async () => {
+          const preset = getActivePreset();
+          const check = preset ? validateColabUrl(preset.url) : { valid: false };
+          if (!check.valid) return showToast("No valid Colab URL to share.");
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: preset.label, url: check.normalized });
+              return;
+            } catch (err) {
+              if (err && err.name === "AbortError") return;
+            }
+          }
+          copyText(check.normalized, "Share unavailable — copied Colab URL.");
+        });
+
+        $("copyLaunchUrlBtn").addEventListener("click", () => {
+          const preset = getActivePreset();
+          const check = preset ? validateColabUrl(preset.url) : { valid: false };
+          if (!check.valid) return showToast("No valid Colab URL.");
+          copyText(check.normalized, "Colab URL copied.");
+        });
+
+        $("copyIntentBtn").addEventListener("click", () => {
+          const preset = getActivePreset();
+          const check = preset ? validateColabUrl(preset.url) : { valid: false };
+          if (!check.valid) return showToast("No valid Colab URL.");
+          const b = getBrowserById(lastSelectedBrowserId);
+          const intent = buildAndroidIntentUrl(check.normalized, b.pkg || "com.android.chrome");
+          copyText(intent, `Copied ${b.pkg ? b.name : "Chrome"} intent:// URI.`);
+        });
+
+        // Privacy Modal & Image Preview
+        $("openPrivacyBtn").addEventListener("click", () => openModal("privacyModal"));
+        $("changePrivacyBtn").addEventListener("click", () => openModal("privacyModal"));
+
+        document.querySelectorAll(".privacy-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            state.privacyMode = card.dataset.privacy === "auto_delete" ? "auto_delete" : "drive_only";
+            persistState("privacy");
+            renderPrivacy();
+            renderOutputAndBootstrap();
+            showToast(
+              state.privacyMode === "drive_only"
+                ? "Mode: My Google Drive Only"
+                : "Mode: Don't Store / Auto-Delete"
+            );
+          });
+        });
+
+        $("imageFileInput").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith("image/")) {
+            showToast("Please select an image file.");
+            return;
+          }
+          if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = URL.createObjectURL(file);
+
+          const modalImg = $("modalPreviewImg");
+          const inlineImg = $("inlineThumbImg");
+          modalImg.src = previewObjectUrl;
+          inlineImg.src = previewObjectUrl;
+
+          $("modalPreviewName").textContent = file.name;
+          $("inlineThumbName").textContent = file.name;
+          const sizeStr = formatBytes(file.size);
+          $("modalPreviewMeta").textContent = `${sizeStr} · in browser memory only`;
+          $("inlineThumbMeta").textContent = `${sizeStr} · upload via files.upload()`;
+
+          modalImg.onload = () => {
+            const dim = `${modalImg.naturalWidth}×${modalImg.naturalHeight} · ${sizeStr}`;
+            $("modalPreviewMeta").textContent = `${dim} · memory only`;
+            $("inlineThumbMeta").textContent = `${dim} · upload via files.upload()`;
+          };
+
+          $("modalPreviewCard").classList.add("visible");
+          $("inlineThumb").classList.add("visible");
+        });
+
+        $("modalPreviewClear").addEventListener("click", clearImagePreview);
+        $("inlineThumbClear").addEventListener("click", clearImagePreview);
+
+        // Presets CRUD
+        $("addPresetBtn").addEventListener("click", () => openPresetModal(null));
+
+        $("presetUrlInput").addEventListener("input", () => {
+          const res = validateColabUrl($("presetUrlInput").value);
+          const input = $("presetUrlInput");
+          const msg = $("presetUrlMsg");
+          input.classList.toggle("invalid", !res.valid && input.value.trim().length > 0);
+          msg.className = "field-msg " + (res.valid ? "ok" : (input.value.trim() ? "error" : ""));
+          msg.textContent = res.valid
+            ? "Valid Colab URL."
+            : (input.value.trim() ? res.error : `Must start with https://${ALLOWED_COLAB_HOST}`);
+        });
+
+        $("presetForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const label = $("presetLabelInput").value.trim();
+          const rawUrl = $("presetUrlInput").value.trim();
+          if (!label) {
+            showToast("Enter a label for the preset.");
+            $("presetLabelInput").focus();
+            return;
+          }
+          const check = validateColabUrl(rawUrl);
+          if (!check.valid) {
+            $("presetUrlInput").classList.add("invalid");
+            $("presetUrlMsg").className = "field-msg error";
+            $("presetUrlMsg").textContent = check.error;
+            $("presetUrlInput").focus();
+            return;
+          }
+
+          if (editingPresetId) {
+            const target = state.presets.find((p) => p.id === editingPresetId);
+            if (target) {
+              target.label = label;
+              target.url = check.normalized;
+              showToast(`Updated "${label}"`);
+            }
+          } else {
+            const newPreset = {
+              id: "preset-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+              label,
+              url: check.normalized
+            };
+            state.presets.push(newPreset);
+            state.activePresetId = newPreset.id;
+            showToast(`Saved "${label}"`);
+          }
+          persistState("preset saved");
+          renderPresets();
+          closeModal("presetModal");
+        });
+
+        // Output Path & Drive Folder
+        $("outputPathInput").addEventListener("input", () => {
+          state.outputPath = $("outputPathInput").value;
+          persistState("output path");
+          renderOutputAndBootstrap();
+        });
+
+        $("resetOutputPathBtn").addEventListener("click", () => {
+          state.outputPath = DEFAULT_OUTPUT_PATH;
+          $("outputPathInput").value = DEFAULT_OUTPUT_PATH;
+          persistState("reset path");
+          renderOutputAndBootstrap();
+          showToast("Output path reset to default.");
+        });
+
+        $("driveUrlInput").addEventListener("input", () => {
+          state.driveUrl = $("driveUrlInput").value;
+          persistState("drive link");
+          renderOutputAndBootstrap();
+        });
+
+        $("copyDriveUrlBtn").addEventListener("click", () => {
+          const check = validateDriveUrl(state.driveUrl);
+          if (!check.valid) return showToast(check.error);
+          copyText(check.normalized, "Drive folder URL copied.");
+        });
+
+        $("openDriveBtn").addEventListener("click", () => {
+          const check = validateDriveUrl(state.driveUrl);
+          if (!check.valid) {
+            $("driveUrlInput").focus();
+            return showToast(check.error);
+          }
+          const win = window.open(check.normalized, "_blank", "noopener,noreferrer");
+          if (!win) {
+            showToast("Popup blocked.", "Copy Link", () => copyText(check.normalized, "Drive URL copied."));
+          }
+        });
+
+        // Bootstrap Cell
+        $("toggleCodeBtn").addEventListener("click", () => {
+          codeExpanded = !codeExpanded;
+          renderOutputAndBootstrap();
+        });
+
+        $("copyBootstrapBtn").addEventListener("click", () => {
+          const code = generateBootstrapCell();
+          copyText(code, "Bootstrap cell copied — paste at the top of your Colab notebook.");
+        });
+
+        // Wake Lock & Continuity
+        $("wakeSwitch").addEventListener("click", async () => {
+          if (!wakeSupported) return;
+          state.wakePref = !state.wakePref;
+          persistState("wake lock");
+          if (state.wakePref) {
+            await requestWakeLock();
+          } else {
+            await releaseWakeLock();
+          }
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          const vis = document.visibilityState;
+          $("visibilityLabel").textContent = vis === "visible" ? "Page visible" : "Backgrounded";
+          if (vis === "hidden") {
+            persistState("background");
+          } else if (vis === "visible") {
+            renderSession();
+            if (state.wakePref) {
+              requestWakeLock();
+            }
+            const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            $("lastSavedLabel").textContent = `Returned · ${t}`;
+          }
+        });
+
+        window.addEventListener("pagehide", () => {
+          persistState("pagehide");
+          if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        });
+
+        window.addEventListener("online", renderConnectivity);
+        window.addEventListener("offline", renderConnectivity);
+      }
+
+      // Initialize
+      function init() {
+        loadState();
+        applyTheme();
+        renderConnectivity();
+        renderSession();
+        renderGpuGate(false);
+        renderPrivacy();
+        renderPresets();
+        renderOutputAndBootstrap();
+
+        if (state.lastSaved) {
+          $("lastSavedLabel").textContent = "Last saved · " + new Date(state.lastSaved).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+        }
+
+        if (!wakeSupported) {
+          renderWakeStatus("Unsupported", "tag-neutral");
+          $("wakeSupportText").textContent = "Screen Wake Lock API is not supported on this browser.";
+          $("wakeSwitch").disabled = true;
+        } else if (state.wakePref) {
+          requestWakeLock();
+        } else {
+          renderWakeStatus("Off", "tag-neutral");
+        }
+
+        bindEvents();
+        setupInstallUi();
+        registerServiceWorker();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

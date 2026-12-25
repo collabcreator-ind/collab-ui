@@ -1,0 +1,25 @@
+{
+  "name": "Colab Control Hub",
+  "short_name": "Colab Hub",
+  "description": "Minimal mobile-first launcher, GPU gate, privacy handoff, and bootstrap cell generator for Google Colab.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f6f3",
+  "theme_color": "#16181d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
